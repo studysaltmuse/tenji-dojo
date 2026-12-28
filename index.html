@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#f4efe4">
 <meta name="color-scheme" content="light">
 <title>点字道場 — Tenji Dōjō</title>
-<meta name="description" content="6つの点の組み合わせでかなを読む・打つ稽古と、ひらがなを点字に変える変換帖。五十音表、覚えた印、位つき。">
+<meta name="description" content="6つの点の組み合わせでかなと数字（数符）を読む・打つ稽古と、ひらがなと数字を点字に変える変換帖。五十音表、覚えた印、位つき。">
 <style>
 :root{
   --paper:#f4efe4; --surface:#fffdf7; --surface2:#ece3d0;
@@ -104,7 +104,7 @@ footer{margin-top:28px;color:var(--muted);font-size:13.5px}
 <div class="wrap">
 <header>
   <h1>点字道場<span class="en">TENJI DŌJŌ — SIX DOTS</span></h1>
-  <p class="lede">点字は6つの点の組み合わせ。母音は1・2・4の点、子音は3・5・6の点に宿ります。読む稽古と打つ稽古で五十音を体に入れ、変換帖で言葉を点字に変えてみましょう。</p>
+  <p class="lede">点字は6つの点の組み合わせ。母音は1・2・4の点、子音は3・5・6の点に宿ります。読む稽古と打つ稽古で五十音を体に入れ、数符で数字も読めるようにして、変換帖で言葉を点字に変えてみましょう。</p>
 </header>
 
 <div class="layout">
@@ -114,6 +114,7 @@ footer{margin-top:28px;color:var(--muted);font-size:13.5px}
     <button class="tab" role="tab" id="tab-read" aria-selected="true" data-mode="read">よむ</button>
     <button class="tab" role="tab" id="tab-write" aria-selected="false" data-mode="write">うつ</button>
     <button class="tab" role="tab" id="tab-word" aria-selected="false" data-mode="word">ことば</button>
+    <button class="tab" role="tab" id="tab-number" aria-selected="false" data-mode="number">すうじ</button>
   </div>
   <div class="scopes" id="scopes">
     <span class="lab">範囲</span>
@@ -143,6 +144,7 @@ footer{margin-top:28px;color:var(--muted);font-size:13.5px}
     <div>正答率<b id="stRate">—</b></div>
     <div>連続正解<b id="stStreak">0</b></div>
     <div>ことば正解<b id="stWord">0</b></div>
+    <div>すうじ正解<b id="stNum">0</b></div>
     <div>稽古した日<b id="stDays">0日</b></div>
     <div>連続稽古<b id="stDayStreak">0日</b></div>
   </div>
@@ -157,8 +159,8 @@ footer{margin-top:28px;color:var(--muted);font-size:13.5px}
 
 <section class="panel block" aria-labelledby="convH">
   <h2 id="convH">変換帖 — ひらがなを点字に</h2>
-  <label for="convIn">ひらがな（濁音・半濁音・拗音・っ・ー・、。も可）</label>
-  <textarea id="convIn" rows="2" maxlength="120" placeholder="れい： てんじどうじょう">てんじどうじょう</textarea>
+  <label for="convIn">ひらがなと数字（濁音・半濁音・拗音・っ・ー・、。・数字も可）</label>
+  <textarea id="convIn" rows="2" maxlength="120" placeholder="れい： てんじどうじょう、12さい、3.5">てんじどうじょう</textarea>
   <div class="conv-out" id="convCells" aria-label="点字のマス並び"></div>
   <p class="conv-text" id="convText" aria-label="点字ユニコード"></p>
   <p class="warn" id="convWarn" aria-live="polite"></p>
@@ -166,7 +168,7 @@ footer{margin-top:28px;color:var(--muted);font-size:13.5px}
     <button class="btn sub" id="copyBraille">点字をコピー</button>
     <button class="btn sub" id="copyDots">点の番号をコピー</button>
   </div>
-  <p class="hint">濁音は前に5の点、半濁音は6の点、拗音（きゃ等）は4の点を置く2マス表記です。漢字やカタカナの読みは自動では分からないので、ひらがなで入れてください。</p>
+  <p class="hint">濁音は前に5の点、半濁音は6の点、拗音（きゃ等）は4の点を置く2マス表記です。数字は数符（3・4・5・6の点）を数の前に1つ置き、数字の後にあ行・ら行のかなが続くときはつなぎ符（3・6の点）を入れます（例: 6えん）。小数点は2の点、位取りのコンマは3の点です。漢字やカタカナの読みは自動では分からないので、ひらがなで入れてください。</p>
 </section>
 
 <section class="panel block" aria-labelledby="tableH">
@@ -220,6 +222,12 @@ const DAKU={"が":"か","ぎ":"き","ぐ":"く","げ":"け","ご":"こ","ざ":"�
 const HANDAKU={"ぱ":"は","ぴ":"ひ","ぷ":"ふ","ぺ":"へ","ぽ":"ほ"};
 const YOUON_BASE={"き":"か行","し":"さ行","ち":"た行","に":"な行","ひ":"は行","み":"ま行","り":"ら行","ぎ":"か行","じ":"さ行","ぢ":"た行","び":"は行","ぴ":"は行"};
 const PUNCT={"、":[5,6],"。":[2,5,6],"？":[2,6],"！":[2,3,5]};
+/* 数字: 数符(3,4,5,6)の後にあ行・ら行と同じ形。1=あ 2=い 3=う 4=る 5=ら 6=え 7=れ 8=り 9=お 0=ろ */
+const NUM_SIGN=[3,4,5,6],TSUNAGI=[3,6];
+const DIGITS={"1":[1],"2":[1,2],"3":[1,4],"4":[1,4,5],"5":[1,5],"6":[1,2,4],"7":[1,2,4,5],"8":[1,2,5],"9":[2,4],"0":[2,4,5]};
+const DIGIT_KANA={"1":"あ","2":"い","3":"う","4":"る","5":"ら","6":"え","7":"れ","8":"り","9":"お","0":"ろ"};
+const NEEDS_TSUNAGI=new Set([..."あいうえおらりるれろ"]);
+function normDigit(ch){const c=ch.charCodeAt(0);return c>=0xFF10&&c<=0xFF19?String(c-0xFF10):ch;}
 function brailleChar(dots){let bits=0;dots.forEach(d=>bits|=1<<(d-1));return String.fromCodePoint(0x2800+bits);}
 function explain(s){
   if(s.row==="あ行")return `母音「${s.vowel}」そのもの（${s.dots.join("・")}の点）`;
@@ -229,9 +237,18 @@ function explain(s){
 /* ひらがな文字列 → [{label,dots}] と未対応文字 */
 function convert(text){
   const cells=[];const unknown=[];const chars=[...text];
+  let inNumber=false;
   for(let i=0;i<chars.length;i++){
-    const ch=chars[i],next=chars[i+1];
-    if(ch===" "||ch==="　"){cells.push({label:"空白",dots:[]});continue;}
+    const ch=normDigit(chars[i]),next=chars[i+1]?normDigit(chars[i+1]):undefined;
+    if(ch===" "||ch==="　"){cells.push({label:"空白",dots:[]});inNumber=false;continue;}
+    if(DIGITS[ch]){
+      if(!inNumber){cells.push({label:"数符",dots:NUM_SIGN});inNumber=true;}
+      cells.push({label:ch,dots:DIGITS[ch]});continue;
+    }
+    if(inNumber&&(ch==="."||ch==="．")&&next&&DIGITS[next]){cells.push({label:"小数点",dots:[2]});continue;}
+    if(inNumber&&(ch===","||ch==="，")&&next&&DIGITS[next]){cells.push({label:"位取り点",dots:[3]});continue;}
+    if(inNumber&&NEEDS_TSUNAGI.has(ch))cells.push({label:"つなぎ符",dots:TSUNAGI});
+    inNumber=false;
     if((next==="ゃ"||next==="ゅ"||next==="ょ")&&YOUON_BASE[ch]){
       const vowelKana=next==="ゃ"?"あ":next==="ゅ"?"う":"お";
       const rowIdx=ROWS.findIndex(r=>r[0]===YOUON_BASE[ch]);
@@ -261,7 +278,7 @@ function validDate(s){
   return dt.getFullYear()===y&&dt.getMonth()===m-1&&dt.getDate()===d&&s<=todayStr();
 }
 function sanitize(raw){
-  const st={per:{},correct:0,total:0,streak:0,bestStreak:0,wordCorrect:0,wordTotal:0,days:[]};
+  const st={per:{},correct:0,total:0,streak:0,bestStreak:0,wordCorrect:0,wordTotal:0,numCorrect:0,numTotal:0,days:[]};
   if(!raw||typeof raw!=="object")return st;
   const num=(v,max)=>Number.isFinite(v)?Math.max(0,Math.min(max,Math.floor(v))):0;
   if(raw.per&&typeof raw.per==="object"){
@@ -273,6 +290,7 @@ function sanitize(raw){
   st.correct=num(raw.correct,999999);st.total=Math.max(st.correct,num(raw.total,999999));
   st.streak=num(raw.streak,9999);st.bestStreak=Math.max(st.streak,num(raw.bestStreak,9999));
   st.wordCorrect=num(raw.wordCorrect,999999);st.wordTotal=Math.max(st.wordCorrect,num(raw.wordTotal,999999));
+  st.numCorrect=num(raw.numCorrect,999999);st.numTotal=Math.max(st.numCorrect,num(raw.numTotal,999999));
   if(Array.isArray(raw.days))st.days=[...new Set(raw.days.filter(validDate))].sort().slice(-400);
   return st;
 }
@@ -294,7 +312,7 @@ function dayStreak(){
 
 /* ---------- UI ---------- */
 const $=id=>document.getElementById(id);
-let mode="read",scope="all",current=null,currentWord=null,answered=false,myDots=new Set(),lastKana=null;
+let mode="read",scope="all",current=null,currentWord=null,currentNum=null,answered=false,myDots=new Set(),lastKana=null,lastNum=null;
 let toastTimer=null;
 function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),2600);}
 function cellHTML(dots,interactive=false){
@@ -337,16 +355,29 @@ function newQuestion(){
   $("feedback").textContent="";$("nextBtn").hidden=true;
   $("checkBtn").hidden=mode!=="write";$("clearBtn").hidden=mode!=="write";
   $("choices").innerHTML="";
-  if(mode==="word"){
+  if(mode==="number"){
+    /* 正解が増えるほど桁が伸びる: 5回まで1桁、15回まで2桁、それ以降2〜3桁 */
+    const len=state.numCorrect<5?1:state.numCorrect<15?2:(Math.random()<0.5?2:3);
+    let n;do{n=String(Math.floor(Math.random()*9)+1)+Array.from({length:len-1},()=>Math.floor(Math.random()*10)).join("");}while(n===lastNum);
+    currentNum=n;lastNum=n;current=null;currentWord=null;
+    $("qmeta").textContent="数符のあとの並びを読んで、数字を選んでください。";
+    $("stage").innerHTML=`<div class="wordcells">${cellHTML(NUM_SIGN)}${[...n].map(d=>cellHTML(DIGITS[d])).join("")}</div>`;
+    const cand=new Set([n]);
+    const tries=[String(Number(n)+1),String(Number(n)-1),String(Number(n)+10),String(Number(n)-10),[...n].reverse().join(""),n.slice(0,-1)+(Number(n.slice(-1))+1)%10];
+    for(const t of shuffle(tries)){if(cand.size>=4)break;if(t.length===len&&t[0]!=="0")cand.add(t);}
+    while(cand.size<4){const t=String(Math.floor(Math.random()*9)+1)+Array.from({length:len-1},()=>Math.floor(Math.random()*10)).join("");cand.add(t);}
+    $("choices").innerHTML=shuffle([...cand]).map(o=>`<button class="choice word" data-num="${o}">${o}</button>`).join("");
+    $("keyhint").innerHTML="キー <kbd>1</kbd>〜<kbd>4</kbd> でも選べます。数符は3・4・5・6の点、数字はあ行・ら行と同じ形です。";
+  }else if(mode==="word"){
     let w;do{w=WORDS[Math.floor(Math.random()*WORDS.length)];}while(w===currentWord);
-    currentWord=w;current=null;
+    currentWord=w;current=null;currentNum=null;
     $("qmeta").textContent="点字の並びを読んで、ことばを選んでください。";
     $("stage").innerHTML=`<div class="wordcells">${[...w].map(k=>cellHTML(byKana.get(k).dots)).join("")}</div>`;
     const opts=shuffle([w,...shuffle(WORDS.filter(x=>x!==w&&Math.abs(x.length-w.length)<=1)).slice(0,3)]);
     $("choices").innerHTML=opts.map((o,i)=>`<button class="choice word" data-word="${o}">${o}</button>`).join("");
     $("keyhint").innerHTML="キー <kbd>1</kbd>〜<kbd>4</kbd> でも選べます。";
   }else{
-    current=pickSign();lastKana=current.kana;currentWord=null;
+    current=pickSign();lastKana=current.kana;currentWord=null;currentNum=null;
     if(mode==="read"){
       $("qmeta").textContent="この点字はどの か な でしょう。";
       $("stage").innerHTML=cellHTML(current.dots);
@@ -388,6 +419,20 @@ function finish(ok,html){
 }
 function answerChoice(btn){
   if(answered)return;
+  if(mode==="number"){
+    const ok=btn.dataset.num===currentNum;
+    document.querySelectorAll(".choice").forEach(b=>{
+      b.disabled=true;
+      if(b.dataset.num===currentNum)b.classList.add("right");
+      else if(b===btn)b.classList.add("wrong");
+    });
+    state.numTotal++;if(ok)state.numCorrect++;
+    const t=todayStr();if(!state.days.includes(t))state.days.push(t);
+    save();renderStats();
+    const how=[...currentNum].map(d=>`${d}は「${DIGIT_KANA[d]}」の形`).join("、");
+    finish(ok,ok?`<b>正解。「${currentNum}」</b> 数符のあと、${how}。`:`<b>答えは「${currentNum}」</b> 数符のあと、${how}。`);
+    return;
+  }
   if(mode==="word"){
     const ok=btn.dataset.word===currentWord;
     document.querySelectorAll(".choice").forEach(b=>{
@@ -436,6 +481,7 @@ function renderStats(){
   $("stRate").textContent=state.total?Math.round(state.correct/state.total*100)+"%":"—";
   $("stStreak").textContent=state.streak+"（最高"+state.bestStreak+"）";
   $("stWord").textContent=state.wordCorrect+" / "+state.wordTotal;
+  $("stNum").textContent=state.numCorrect+" / "+state.numTotal;
   $("stDays").textContent=state.days.length+"日";
   $("stDayStreak").textContent=dayStreak()+"日";
 }
@@ -474,7 +520,7 @@ async function copyText(t,msg){
 document.querySelectorAll(".tab").forEach(t=>t.addEventListener("click",()=>{
   mode=t.dataset.mode;
   document.querySelectorAll(".tab").forEach(x=>x.setAttribute("aria-selected",x===t));
-  $("scopes").style.display=mode==="word"?"none":"flex";
+  $("scopes").style.display=(mode==="word"||mode==="number")?"none":"flex";
   newQuestion();
 }));
 document.querySelectorAll(".scope").forEach(b=>b.addEventListener("click",()=>{
@@ -502,7 +548,7 @@ $("copyDots").addEventListener("click",()=>{
 });
 $("copyBtn").addEventListener("click",()=>{
   const m=masteredCount();const rank=[...RANKS].reverse().find(([n])=>m>=n)[1];
-  copyText(`点字道場: 位「${rank}」、覚えた印 ${m}/${SIGNS.length}、正解 ${state.correct}/${state.total}、ことば ${state.wordCorrect}/${state.wordTotal}、稽古 ${state.days.length}日（連続${dayStreak()}日）`,"記録をコピーしました");
+  copyText(`点字道場: 位「${rank}」、覚えた印 ${m}/${SIGNS.length}、正解 ${state.correct}/${state.total}、ことば ${state.wordCorrect}/${state.wordTotal}、すうじ ${state.numCorrect}/${state.numTotal}、稽古 ${state.days.length}日（連続${dayStreak()}日）`,"記録をコピーしました");
 });
 $("resetBtn").addEventListener("click",()=>{
   undoSnapshot=JSON.stringify(state);
