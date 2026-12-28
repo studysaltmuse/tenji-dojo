@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f4efe4">
+<meta name="color-scheme" content="light">
+<title>点字道場 — Tenji Dōjō</title>
+<meta name="description" content="6つの点の組み合わせでかなを読む・打つ稽古と、ひらがなを点字に変える変換帖。五十音表、覚えた印、位つき。">
+<style>
+:root{
+  --paper:#f4efe4; --surface:#fffdf7; --surface2:#ece3d0;
+  --ink:#232a3d; --muted:#5c5a52; --ai:#2c4a7c; --shu:#b83a2e;
+  --gold:#9a7418; --moss:#4d6b3c; --line:rgba(35,42,61,.18); --line2:rgba(35,42,61,.34);
+  --r-s:8px; --r-m:12px; --r-l:16px;
+  --serif:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;
+  --sans:"Hiragino Kaku Gothic ProN","Yu Gothic UI","Noto Sans JP",sans-serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);line-height:1.65}
+.wrap{max-width:1080px;margin:0 auto;padding:20px 16px 64px}
+header{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:end;justify-content:space-between;margin:8px 0 18px}
+h1{font-family:var(--serif);font-size:clamp(32px,5vw,46px);line-height:1.15;margin:0;letter-spacing:.06em}
+h1 .en{display:block;font-family:var(--sans);font-size:12px;font-weight:700;letter-spacing:.3em;color:var(--ai);margin-top:6px}
+.lede{margin:0;max-width:36em;color:var(--muted);font-size:15px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 288px;gap:16px;align-items:start}
+@media (max-width:860px){.layout{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-l);padding:18px;box-shadow:0 1px 2px rgba(35,42,61,.06),0 10px 28px rgba(35,42,61,.07)}
+.panel h2{font-family:var(--serif);font-size:20px;margin:0 0 10px;letter-spacing:.04em}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+button{font:inherit;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--ai);outline-offset:2px}
+.tab,.scope{min-height:44px;padding:8px 16px;border-radius:999px;border:1px solid var(--line2);background:var(--surface);color:var(--ink);font-weight:700}
+.tab[aria-selected="true"],.scope[aria-pressed="true"]{background:var(--ai);border-color:var(--ai);color:#fff}
+.scopes{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+.scopes .lab{font-size:13px;color:var(--muted);font-weight:700}
+.scope{min-height:44px;padding:6px 14px;font-size:14px}
+.qmeta{color:var(--muted);font-size:14px;min-height:1.65em}
+.stage{display:flex;flex-wrap:wrap;gap:20px;align-items:center;justify-content:center;padding:14px 0 6px}
+/* 大きな点字マス（この作品の大胆さはここ） */
+.cell{display:grid;grid-template-columns:repeat(2,64px);grid-template-rows:repeat(3,64px);gap:10px;padding:22px 26px;background:linear-gradient(160deg,#fffef9,#f1e9d6);border:1px solid var(--line2);border-radius:20px;box-shadow:inset 0 1px 0 #fff,0 14px 30px rgba(35,42,61,.12)}
+.dot{width:64px;height:64px;border-radius:50%;border:1px solid rgba(35,42,61,.14);background:radial-gradient(circle at 50% 55%,rgba(35,42,61,.10),rgba(35,42,61,.03) 70%);position:relative;padding:0}
+.dot .num{position:absolute;right:-2px;bottom:-2px;font-size:11px;font-weight:700;color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:999px;width:20px;height:20px;line-height:18px;text-align:center}
+.dot.on{background:radial-gradient(circle at 36% 30%,#5b7db3,var(--ai) 58%,#1d3357);border-color:#1d3357;box-shadow:0 5px 10px rgba(44,74,124,.45),inset 0 -3px 6px rgba(0,0,0,.3),inset 0 3px 5px rgba(255,255,255,.35)}
+button.dot:hover{border-color:var(--ai)}
+.bigkana{font-family:var(--serif);font-size:110px;line-height:1;text-align:center;min-width:150px}
+.wordcells{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.wordcells .cell{grid-template-columns:repeat(2,34px);grid-template-rows:repeat(3,34px);gap:6px;padding:12px 14px;border-radius:14px}
+.wordcells .dot{width:34px;height:34px}
+.wordcells .dot .num{display:none}
+.choices{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:16px}
+@media (max-width:560px){.choices{grid-template-columns:repeat(2,1fr)}.cell{grid-template-columns:repeat(2,54px);grid-template-rows:repeat(3,54px)}.dot{width:54px;height:54px}.bigkana{font-size:88px;min-width:110px}}
+.choice{min-height:56px;font-size:24px;font-family:var(--serif);border-radius:var(--r-m);border:1px solid var(--line2);background:var(--surface);color:var(--ink)}
+.choice.word{font-size:20px}
+.choice:hover{border-color:var(--ai)}
+.choice.right{background:#e6efdd;border-color:var(--moss);color:var(--moss);font-weight:700}
+.choice.wrong{background:#f7e3df;border-color:var(--shu);color:var(--shu)}
+.choice:disabled{cursor:default;opacity:.92}
+.feedback{min-height:3.3em;margin-top:14px;padding:10px 14px;border-radius:var(--r-m);background:var(--surface2);font-size:15px}
+.feedback:empty{background:transparent}
+.feedback b{font-family:var(--serif);font-size:18px}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.btn{min-height:44px;padding:8px 18px;border-radius:var(--r-m);border:1px solid var(--ai);background:var(--ai);color:#fff;font-weight:700}
+.btn.sub{background:var(--surface);color:var(--ai)}
+.btn:disabled{opacity:.45;cursor:default}
+.hint{color:var(--muted);font-size:13.5px;margin:10px 0 0}
+kbd{font-family:inherit;background:var(--surface2);border:1px solid var(--line2);border-bottom-width:2px;border-radius:5px;padding:0 6px;font-size:12.5px}
+.rank{font-family:var(--serif);font-size:30px;margin:2px 0}
+.rank .seal{display:inline-block;background:var(--shu);color:#fff;font-size:15px;border-radius:6px;padding:3px 8px;margin-left:10px;vertical-align:6px;letter-spacing:.14em}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;margin:12px 0;font-size:14px}
+.stats div{background:var(--surface2);border-radius:var(--r-s);padding:8px 12px}
+.stats b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+.bar{height:12px;border-radius:999px;background:var(--surface2);overflow:hidden;border:1px solid var(--line)}
+.bar i{display:block;height:100%;background:var(--ai);transition:width .3s ease}
+.side p{color:var(--muted);font-size:14px}
+section.block{margin-top:16px}
+textarea{width:100%;font:inherit;font-size:16px;padding:12px;border:1px solid var(--line2);border-radius:var(--r-m);background:var(--surface);color:var(--ink);resize:vertical}
+.conv-out{margin-top:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start}
+.conv-cell{text-align:center}
+.conv-cell .cell{grid-template-columns:repeat(2,20px);grid-template-rows:repeat(3,20px);gap:4px;padding:8px 9px;border-radius:10px;box-shadow:none}
+.conv-cell .dot{width:20px;height:20px}
+.conv-cell .dot .num{display:none}
+.conv-cell span{display:block;font-size:13px;color:var(--muted);margin-top:3px}
+.conv-text{font-size:30px;letter-spacing:.12em;word-break:break-all;margin:10px 0 0}
+.warn{color:var(--shu);font-size:14px;min-height:1.4em}
+.table{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+@media (max-width:560px){.table{grid-template-columns:repeat(3,1fr)}}
+.tcell{min-height:44px;border:1px solid var(--line);border-radius:var(--r-m);background:var(--surface);padding:8px 4px;text-align:center;color:var(--ink)}
+.tcell .k{font-family:var(--serif);font-size:22px;display:block;line-height:1.25}
+.tcell .b{font-size:22px;letter-spacing:.06em;color:var(--ai);display:block;line-height:1.25}
+.tcell .d{font-size:11.5px;color:var(--muted);display:block;font-variant-numeric:tabular-nums}
+.tcell.mastered{border-color:var(--gold);background:#f8f0da}
+.tcell.mastered .k::after{content:" 印";font-size:11px;color:var(--gold);font-family:var(--sans);font-weight:700}
+.tcell.weak{border-color:var(--shu)}
+.detail{margin-top:12px;padding:12px 14px;background:var(--surface2);border-radius:var(--r-m);min-height:3.2em;font-size:15px}
+footer{margin-top:28px;color:var(--muted);font-size:13.5px}
+.toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .25s ease;z-index:20;max-width:92vw;text-align:center}
+.toast.show{opacity:1}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>点字道場<span class="en">TENJI DŌJŌ — SIX DOTS</span></h1>
+  <p class="lede">点字は6つの点の組み合わせ。母音は1・2・4の点、子音は3・5・6の点に宿ります。読む稽古と打つ稽古で五十音を体に入れ、変換帖で言葉を点字に変えてみましょう。</p>
+</header>
+
+<div class="layout">
+<main class="panel" aria-labelledby="practiceH">
+  <h2 id="practiceH">稽古</h2>
+  <div class="tabs" role="tablist" aria-label="稽古の種類">
+    <button class="tab" role="tab" id="tab-read" aria-selected="true" data-mode="read">よむ</button>
+    <button class="tab" role="tab" id="tab-write" aria-selected="false" data-mode="write">うつ</button>
+    <button class="tab" role="tab" id="tab-word" aria-selected="false" data-mode="word">ことば</button>
+  </div>
+  <div class="scopes" id="scopes">
+    <span class="lab">範囲</span>
+    <button class="scope" data-scope="basic" aria-pressed="false">あ〜な行</button>
+    <button class="scope" data-scope="all" aria-pressed="true">全五十音</button>
+    <button class="scope" data-scope="weak" aria-pressed="false">苦手だけ</button>
+  </div>
+  <p class="qmeta" id="qmeta"></p>
+  <div class="stage" id="stage"></div>
+  <div class="choices" id="choices"></div>
+  <div class="feedback" id="feedback" aria-live="polite"></div>
+  <div class="actions">
+    <button class="btn" id="checkBtn" hidden>確かめる</button>
+    <button class="btn sub" id="clearBtn" hidden>点を消す</button>
+    <button class="btn" id="nextBtn" hidden>次の問題へ</button>
+  </div>
+  <p class="hint" id="keyhint"></p>
+</main>
+
+<aside class="panel side" aria-labelledby="rankH">
+  <h2 id="rankH">位と記録</h2>
+  <p class="rank"><span id="rankName">入門</span><span class="seal" id="seal">点</span></p>
+  <div class="bar" role="img" aria-label="覚えたかなの進み具合"><i id="masterBar" style="width:0%"></i></div>
+  <p id="masterText"></p>
+  <div class="stats">
+    <div>正解<b id="stCorrect">0</b></div>
+    <div>正答率<b id="stRate">—</b></div>
+    <div>連続正解<b id="stStreak">0</b></div>
+    <div>ことば正解<b id="stWord">0</b></div>
+    <div>稽古した日<b id="stDays">0日</b></div>
+    <div>連続稽古<b id="stDayStreak">0日</b></div>
+  </div>
+  <p>同じかなに2回正解し、間違いより正解が多ければ「覚えた印」が付きます。苦手なかなは多めに出題されます。</p>
+  <div class="actions">
+    <button class="btn sub" id="copyBtn">記録をコピー</button>
+    <button class="btn sub" id="resetBtn">記録を消す</button>
+    <button class="btn sub" id="undoBtn" hidden>ひとつ戻す</button>
+  </div>
+</aside>
+</div>
+
+<section class="panel block" aria-labelledby="convH">
+  <h2 id="convH">変換帖 — ひらがなを点字に</h2>
+  <label for="convIn">ひらがな（濁音・半濁音・拗音・っ・ー・、。も可）</label>
+  <textarea id="convIn" rows="2" maxlength="120" placeholder="れい： てんじどうじょう">てんじどうじょう</textarea>
+  <div class="conv-out" id="convCells" aria-label="点字のマス並び"></div>
+  <p class="conv-text" id="convText" aria-label="点字ユニコード"></p>
+  <p class="warn" id="convWarn" aria-live="polite"></p>
+  <div class="actions">
+    <button class="btn sub" id="copyBraille">点字をコピー</button>
+    <button class="btn sub" id="copyDots">点の番号をコピー</button>
+  </div>
+  <p class="hint">濁音は前に5の点、半濁音は6の点、拗音（きゃ等）は4の点を置く2マス表記です。漢字やカタカナの読みは自動では分からないので、ひらがなで入れてください。</p>
+</section>
+
+<section class="panel block" aria-labelledby="tableH">
+  <h2 id="tableH">五十音表</h2>
+  <p class="hint" style="margin:0 0 12px">かなを押すと成り立ちが見えます。金色は覚えた印、赤枠は苦手です。</p>
+  <div class="table" id="table"></div>
+  <div class="detail" id="detail" aria-live="polite">かなを選んでください。</div>
+</section>
+
+<footer>
+  <p>点の番号は左列が上から1・2・3、右列が上から4・5・6（読むときの向き）。紙に打つときは裏から刺すので左右が逆になります。記録はこの端末のブラウザにだけ保存されます。</p>
+</footer>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+"use strict";
+/* ---------- データ: 母音(1,2,4) + 子音(3,5,6) ---------- */
+const VOWELS=[["あ",[1]],["い",[1,2]],["う",[1,4]],["え",[1,2,4]],["お",[2,4]]];
+const ROWS=[
+  ["あ行",[],"母音そのもの"],
+  ["か行",[6],"6の点"],
+  ["さ行",[5,6],"5と6の点"],
+  ["た行",[3,5],"3と5の点"],
+  ["な行",[3],"3の点"],
+  ["は行",[3,6],"3と6の点"],
+  ["ま行",[3,5,6],"3と5と6の点"],
+  ["ら行",[5],"5の点"]
+];
+const KANA_ROWS="あいうえお|かきくけこ|さしすせそ|たちつてと|なにぬねの|はひふへほ|まみむめも|らりるれろ".split("|");
+const SIGNS=[];
+KANA_ROWS.forEach((rowStr,r)=>{
+  [...rowStr].forEach((kana,v)=>{
+    const dots=[...new Set([...VOWELS[v][1],...ROWS[r][1]])].sort((a,b)=>a-b);
+    SIGNS.push({kana,dots,row:ROWS[r][0],vowel:VOWELS[v][0],rule:ROWS[r][2],basic:r<5});
+  });
+});
+[["や",[3,4],"や行","あ","母音を下へずらし4の点",false],
+ ["ゆ",[3,4,6],"や行","う","母音を下へずらし4の点",false],
+ ["よ",[3,4,5],"や行","お","母音を下へずらし4の点",false],
+ ["わ",[3],"わ行","あ","母音を下へずらす",false],
+ ["を",[3,5],"わ行","お","母音を下へずらす",false],
+ ["ん",[3,5,6],"撥音","ん","決まった形",false],
+ ["っ",[2],"促音","っ","2の点だけ",false],
+ ["ー",[2,5],"長音","ー","2と5の点",false]
+].forEach(([kana,dots,row,vowel,rule,basic])=>SIGNS.push({kana,dots,row,vowel,rule,basic}));
+const byKana=new Map(SIGNS.map(s=>[s.kana,s]));
+const WORDS=["さくら","うみ","そら","かさ","つき","ほし","ゆき","あめ","はな","とり","ねこ","いぬ","さかな","やま","かわ","もり","あさ","よる","ひる","てんき","ことり","うた","ほん","まち","しま","はし","みち","くも","たいよう","つきみ","すみれ","あき","はる","なつ","ふゆ","こおり","あかり","かたち","てまり"];
+/* 変換帖用: 濁音・半濁音・拗音 */
+const DAKU={"が":"か","ぎ":"き","ぐ":"く","げ":"け","ご":"こ","ざ":"さ","じ":"し","ず":"す","ぜ":"せ","ぞ":"そ","だ":"た","ぢ":"ち","づ":"つ","で":"て","ど":"と","ば":"は","び":"ひ","ぶ":"ふ","べ":"へ","ぼ":"ほ","ゔ":"う"};
+const HANDAKU={"ぱ":"は","ぴ":"ひ","ぷ":"ふ","ぺ":"へ","ぽ":"ほ"};
+const YOUON_BASE={"き":"か行","し":"さ行","ち":"た行","に":"な行","ひ":"は行","み":"ま行","り":"ら行","ぎ":"か行","じ":"さ行","ぢ":"た行","び":"は行","ぴ":"は行"};
+const PUNCT={"、":[5,6],"。":[2,5,6],"？":[2,6],"！":[2,3,5]};
+function brailleChar(dots){let bits=0;dots.forEach(d=>bits|=1<<(d-1));return String.fromCodePoint(0x2800+bits);}
+function explain(s){
+  if(s.row==="あ行")return `母音「${s.vowel}」そのもの（${s.dots.join("・")}の点）`;
+  if(s.vowel===s.kana)return `${s.row}（${s.rule}）`;
+  return `母音「${s.vowel}」に${s.row}の印（${s.rule}）を加えた形`;
+}
+/* ひらがな文字列 → [{label,dots}] と未対応文字 */
+function convert(text){
+  const cells=[];const unknown=[];const chars=[...text];
+  for(let i=0;i<chars.length;i++){
+    const ch=chars[i],next=chars[i+1];
+    if(ch===" "||ch==="　"){cells.push({label:"空白",dots:[]});continue;}
+    if((next==="ゃ"||next==="ゅ"||next==="ょ")&&YOUON_BASE[ch]){
+      const vowelKana=next==="ゃ"?"あ":next==="ゅ"?"う":"お";
+      const rowIdx=ROWS.findIndex(r=>r[0]===YOUON_BASE[ch]);
+      const baseDots=[...new Set([...VOWELS[["あ","い","う","え","お"].indexOf(vowelKana)][1],...ROWS[rowIdx][1]])].sort((a,b)=>a-b);
+      let prefix=[4];
+      if(DAKU[ch])prefix=[4,5]; else if(HANDAKU[ch])prefix=[4,6];
+      cells.push({label:ch+next+"の印",dots:prefix});
+      cells.push({label:ch+next,dots:baseDots});
+      i++;continue;
+    }
+    if(DAKU[ch]){cells.push({label:"濁点",dots:[5]});cells.push({label:ch,dots:byKana.get(DAKU[ch]).dots});continue;}
+    if(HANDAKU[ch]){cells.push({label:"半濁点",dots:[6]});cells.push({label:ch,dots:byKana.get(HANDAKU[ch]).dots});continue;}
+    if(byKana.has(ch)){cells.push({label:ch,dots:byKana.get(ch).dots});continue;}
+    if(PUNCT[ch]){cells.push({label:ch,dots:PUNCT[ch]});continue;}
+    unknown.push(ch);
+  }
+  return{cells,unknown};
+}
+
+/* ---------- 保存 ---------- */
+const KEY="tenji-dojo-v1";
+const RANKS=[[0,"入門"],[6,"点の見習い"],[14,"五十音の友"],[24,"点字の読み手"],[36,"点字の打ち手"],[46,"点字の主"]];
+function todayStr(d=new Date()){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function validDate(s){
+  if(typeof s!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;
+  const[y,m,d]=s.split("-").map(Number);const dt=new Date(y,m-1,d);
+  return dt.getFullYear()===y&&dt.getMonth()===m-1&&dt.getDate()===d&&s<=todayStr();
+}
+function sanitize(raw){
+  const st={per:{},correct:0,total:0,streak:0,bestStreak:0,wordCorrect:0,wordTotal:0,days:[]};
+  if(!raw||typeof raw!=="object")return st;
+  const num=(v,max)=>Number.isFinite(v)?Math.max(0,Math.min(max,Math.floor(v))):0;
+  if(raw.per&&typeof raw.per==="object"){
+    for(const[k,v]of Object.entries(raw.per)){
+      if(!byKana.has(k)||!v||typeof v!=="object")continue;
+      st.per[k]={c:num(v.c,9999),w:num(v.w,9999)};
+    }
+  }
+  st.correct=num(raw.correct,999999);st.total=Math.max(st.correct,num(raw.total,999999));
+  st.streak=num(raw.streak,9999);st.bestStreak=Math.max(st.streak,num(raw.bestStreak,9999));
+  st.wordCorrect=num(raw.wordCorrect,999999);st.wordTotal=Math.max(st.wordCorrect,num(raw.wordTotal,999999));
+  if(Array.isArray(raw.days))st.days=[...new Set(raw.days.filter(validDate))].sort().slice(-400);
+  return st;
+}
+let state=sanitize(null);
+try{state=sanitize(JSON.parse(localStorage.getItem(KEY)||"null"));}catch(e){state=sanitize(null);}
+let undoSnapshot=null;
+function save(){
+  try{localStorage.setItem(KEY,JSON.stringify(state));return true;}
+  catch(e){toast("保存できませんでした。ブラウザの保存容量を確認してください");return false;}
+}
+function masteredCount(){return SIGNS.filter(s=>{const p=state.per[s.kana];return p&&p.c>=2&&p.c>p.w;}).length;}
+function isWeak(s){const p=state.per[s.kana];return p&&p.w>0&&p.w>=p.c;}
+function dayStreak(){
+  const set=new Set(state.days);let d=new Date();let n=0;
+  if(!set.has(todayStr(d)))d.setDate(d.getDate()-1);
+  while(set.has(todayStr(d))){n++;d.setDate(d.getDate()-1);}
+  return n;
+}
+
+/* ---------- UI ---------- */
+const $=id=>document.getElementById(id);
+let mode="read",scope="all",current=null,currentWord=null,answered=false,myDots=new Set(),lastKana=null;
+let toastTimer=null;
+function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),2600);}
+function cellHTML(dots,interactive=false){
+  const order=[1,4,2,5,3,6];
+  return `<div class="cell" role="${interactive?"group":"img"}" aria-label="点字マス ${dots.length?dots.join("・")+"の点":"点なし"}">`+
+    order.map(d=>{
+      const on=dots.includes(d);
+      return interactive
+        ?`<button type="button" class="dot${on?" on":""}" data-dot="${d}" aria-pressed="${on}" aria-label="${d}の点${on?"（あり）":"（なし）"}"><span class="num">${d}</span></button>`
+        :`<span class="dot${on?" on":""}" aria-hidden="true"><span class="num">${d}</span></span>`;
+    }).join("")+"</div>";
+}
+function pool(){
+  if(scope==="basic")return SIGNS.filter(s=>s.basic);
+  if(scope==="weak"){const w=SIGNS.filter(isWeak);return w.length>=4?w:SIGNS;}
+  return SIGNS;
+}
+function pickSign(){
+  const p=pool().filter(s=>s.kana!==lastKana);
+  const weights=p.map(s=>{
+    const rec=state.per[s.kana]||{c:0,w:0};
+    let w=1+rec.w*1.6-Math.min(rec.c,4)*0.18;
+    if(rec.c>=2&&rec.c>rec.w)w*=0.35;
+    return Math.max(0.15,w);
+  });
+  let r=Math.random()*weights.reduce((a,b)=>a+b,0);
+  for(let i=0;i<p.length;i++){r-=weights[i];if(r<=0)return p[i];}
+  return p[p.length-1];
+}
+function distractors(sign,n=3){
+  const sameRow=SIGNS.filter(s=>s.kana!==sign.kana&&s.row===sign.row);
+  const others=SIGNS.filter(s=>s.kana!==sign.kana&&s.row!==sign.row);
+  const shuffle=a=>a.sort(()=>Math.random()-0.5);
+  return shuffle([...shuffle(sameRow).slice(0,2),...shuffle(others)]).slice(0,n);
+}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+function newQuestion(){
+  answered=false;myDots=new Set();
+  $("feedback").textContent="";$("nextBtn").hidden=true;
+  $("checkBtn").hidden=mode!=="write";$("clearBtn").hidden=mode!=="write";
+  $("choices").innerHTML="";
+  if(mode==="word"){
+    let w;do{w=WORDS[Math.floor(Math.random()*WORDS.length)];}while(w===currentWord);
+    currentWord=w;current=null;
+    $("qmeta").textContent="点字の並びを読んで、ことばを選んでください。";
+    $("stage").innerHTML=`<div class="wordcells">${[...w].map(k=>cellHTML(byKana.get(k).dots)).join("")}</div>`;
+    const opts=shuffle([w,...shuffle(WORDS.filter(x=>x!==w&&Math.abs(x.length-w.length)<=1)).slice(0,3)]);
+    $("choices").innerHTML=opts.map((o,i)=>`<button class="choice word" data-word="${o}">${o}</button>`).join("");
+    $("keyhint").innerHTML="キー <kbd>1</kbd>〜<kbd>4</kbd> でも選べます。";
+  }else{
+    current=pickSign();lastKana=current.kana;currentWord=null;
+    if(mode==="read"){
+      $("qmeta").textContent="この点字はどの か な でしょう。";
+      $("stage").innerHTML=cellHTML(current.dots);
+      const opts=shuffle([current,...distractors(current)]);
+      $("choices").innerHTML=opts.map(o=>`<button class="choice" data-kana="${o.kana}">${o.kana}</button>`).join("");
+      $("keyhint").innerHTML="キー <kbd>1</kbd>〜<kbd>4</kbd> でも選べます。点の番号は左列1・2・3、右列4・5・6。";
+    }else{
+      $("qmeta").textContent="この かな を点で打ってください。";
+      $("stage").innerHTML=`<div class="bigkana" aria-label="かな ${current.kana}">${current.kana}</div>`+cellHTML([],true);
+      $("keyhint").innerHTML="点を押すか、キー <kbd>1</kbd>〜<kbd>6</kbd>（または <kbd>F</kbd><kbd>D</kbd><kbd>S</kbd> 左列、<kbd>J</kbd><kbd>K</kbd><kbd>L</kbd> 右列）で切り替え、<kbd>Enter</kbd> で確かめます。";
+      bindDots();
+    }
+  }
+  document.querySelectorAll(".choice").forEach(b=>b.addEventListener("click",()=>answerChoice(b)));
+}
+function bindDots(){
+  document.querySelectorAll("button.dot").forEach(b=>b.addEventListener("click",()=>{
+    if(answered)return;
+    const d=Number(b.dataset.dot);
+    myDots.has(d)?myDots.delete(d):myDots.add(d);
+    const on=myDots.has(d);
+    b.classList.toggle("on",on);b.setAttribute("aria-pressed",on);
+    b.setAttribute("aria-label",`${d}の点${on?"（あり）":"（なし）"}`);
+  }));
+}
+function record(sign,ok){
+  const rec=state.per[sign.kana]||(state.per[sign.kana]={c:0,w:0});
+  if(ok){rec.c++;state.correct++;state.streak++;state.bestStreak=Math.max(state.bestStreak,state.streak);}
+  else{rec.w++;state.streak=0;}
+  state.total++;
+  const t=todayStr();if(!state.days.includes(t))state.days.push(t);
+  save();renderStats();renderTableMarks();
+}
+function finish(ok,html){
+  answered=true;
+  $("feedback").innerHTML=html;
+  $("nextBtn").hidden=false;$("checkBtn").hidden=true;$("clearBtn").hidden=true;
+  $("nextBtn").focus();
+}
+function answerChoice(btn){
+  if(answered)return;
+  if(mode==="word"){
+    const ok=btn.dataset.word===currentWord;
+    document.querySelectorAll(".choice").forEach(b=>{
+      b.disabled=true;
+      if(b.dataset.word===currentWord)b.classList.add("right");
+      else if(b===btn)b.classList.add("wrong");
+    });
+    state.wordTotal++;if(ok)state.wordCorrect++;
+    const t=todayStr();if(!state.days.includes(t))state.days.push(t);
+    save();renderStats();
+    const dots=[...currentWord].map(k=>`${k}(${byKana.get(k).dots.join("・")})`).join(" ");
+    finish(ok,ok?`<b>正解。「${currentWord}」</b> ${dots}`:`<b>答えは「${currentWord}」</b> ${dots}`);
+    return;
+  }
+  const ok=btn.dataset.kana===current.kana;
+  document.querySelectorAll(".choice").forEach(b=>{
+    b.disabled=true;
+    if(b.dataset.kana===current.kana)b.classList.add("right");
+    else if(b===btn)b.classList.add("wrong");
+  });
+  record(current,ok);
+  finish(ok,ok
+    ?`<b>正解。「${current.kana}」</b> ${current.dots.join("・")}の点。${explain(current)}。`
+    :`<b>答えは「${current.kana}」</b> ${current.dots.join("・")}の点。${explain(current)}。`);
+}
+function checkWrite(){
+  if(answered||mode!=="write")return;
+  const mine=[...myDots].sort((a,b)=>a-b);
+  const ok=mine.join(",")===current.dots.join(",");
+  record(current,ok);
+  /* 正しい形を重ねて見せる */
+  const stage=$("stage");
+  stage.innerHTML=`<div class="bigkana">${current.kana}</div>`+cellHTML(current.dots);
+  finish(ok,ok
+    ?`<b>正解。「${current.kana}」</b> ${current.dots.join("・")}の点。${explain(current)}。`
+    :`<b>「${current.kana}」は ${current.dots.join("・")}の点</b>（あなたは ${mine.length?mine.join("・"):"点なし"}）。${explain(current)}。`);
+}
+function renderStats(){
+  const m=masteredCount();
+  const rank=[...RANKS].reverse().find(([n])=>m>=n);
+  const next=RANKS.find(([n])=>m<n);
+  $("rankName").textContent=rank[1];
+  $("masterBar").style.width=Math.round(m/SIGNS.length*100)+"%";
+  $("masterText").textContent=`覚えた印 ${m} / ${SIGNS.length}`+(next?`。次の位「${next[1]}」まであと${next[0]-m}`:"。全ての印がそろいました");
+  $("stCorrect").textContent=state.correct;
+  $("stRate").textContent=state.total?Math.round(state.correct/state.total*100)+"%":"—";
+  $("stStreak").textContent=state.streak+"（最高"+state.bestStreak+"）";
+  $("stWord").textContent=state.wordCorrect+" / "+state.wordTotal;
+  $("stDays").textContent=state.days.length+"日";
+  $("stDayStreak").textContent=dayStreak()+"日";
+}
+function renderTable(){
+  $("table").innerHTML=SIGNS.map(s=>
+    `<button class="tcell" data-kana="${s.kana}" aria-label="${s.kana} ${s.dots.join("・")}の点"><span class="k">${s.kana}</span><span class="b" aria-hidden="true">${brailleChar(s.dots)}</span><span class="d">${s.dots.join("・")}の点</span></button>`
+  ).join("");
+  document.querySelectorAll(".tcell").forEach(b=>b.addEventListener("click",()=>{
+    const s=byKana.get(b.dataset.kana);const rec=state.per[s.kana]||{c:0,w:0};
+    $("detail").innerHTML=`<b style="font-family:var(--serif);font-size:20px">「${s.kana}」</b> ${brailleChar(s.dots)} ${s.dots.join("・")}の点。${explain(s)}。正解${rec.c}回・間違い${rec.w}回。`;
+  }));
+  renderTableMarks();
+}
+function renderTableMarks(){
+  document.querySelectorAll(".tcell").forEach(b=>{
+    const s=byKana.get(b.dataset.kana);const rec=state.per[s.kana];
+    b.classList.toggle("mastered",!!(rec&&rec.c>=2&&rec.c>rec.w));
+    b.classList.toggle("weak",isWeak(s));
+  });
+}
+/* ---------- 変換帖 ---------- */
+function renderConvert(){
+  const text=$("convIn").value.slice(0,120);
+  const{cells,unknown}=convert(text);
+  $("convCells").innerHTML=cells.map(c=>
+    `<div class="conv-cell">${cellHTML(c.dots)}<span>${c.label}</span></div>`).join("");
+  $("convText").textContent=cells.map(c=>c.dots.length?brailleChar(c.dots):"　").join("");
+  $("convWarn").textContent=unknown.length?`変換できない文字: ${[...new Set(unknown)].join(" ")}（ひらがなで入れてください）`:"";
+  return{cells,unknown};
+}
+async function copyText(t,msg){
+  try{await navigator.clipboard.writeText(t);toast(msg);}
+  catch(e){toast("コピーできませんでした");}
+}
+/* ---------- イベント ---------- */
+document.querySelectorAll(".tab").forEach(t=>t.addEventListener("click",()=>{
+  mode=t.dataset.mode;
+  document.querySelectorAll(".tab").forEach(x=>x.setAttribute("aria-selected",x===t));
+  $("scopes").style.display=mode==="word"?"none":"flex";
+  newQuestion();
+}));
+document.querySelectorAll(".scope").forEach(b=>b.addEventListener("click",()=>{
+  scope=b.dataset.scope;
+  document.querySelectorAll(".scope").forEach(x=>x.setAttribute("aria-pressed",x===b));
+  if(scope==="weak"&&SIGNS.filter(isWeak).length<4)toast("苦手がまだ少ないので、全五十音から出題します");
+  newQuestion();
+}));
+$("nextBtn").addEventListener("click",newQuestion);
+$("checkBtn").addEventListener("click",checkWrite);
+$("clearBtn").addEventListener("click",()=>{if(!answered){myDots.clear();newQuestionKeep();}});
+function newQuestionKeep(){
+  /* 同じ問題のまま点だけ消す */
+  $("stage").innerHTML=`<div class="bigkana">${current.kana}</div>`+cellHTML([],true);
+  bindDots();
+}
+$("convIn").addEventListener("input",renderConvert);
+$("copyBraille").addEventListener("click",()=>{
+  const{cells}=convert($("convIn").value);
+  copyText(cells.map(c=>c.dots.length?brailleChar(c.dots):" ").join(""),"点字をコピーしました");
+});
+$("copyDots").addEventListener("click",()=>{
+  const{cells}=convert($("convIn").value);
+  copyText(cells.map(c=>c.dots.length?c.dots.join("-"):"空白").join(" / "),"点の番号をコピーしました");
+});
+$("copyBtn").addEventListener("click",()=>{
+  const m=masteredCount();const rank=[...RANKS].reverse().find(([n])=>m>=n)[1];
+  copyText(`点字道場: 位「${rank}」、覚えた印 ${m}/${SIGNS.length}、正解 ${state.correct}/${state.total}、ことば ${state.wordCorrect}/${state.wordTotal}、稽古 ${state.days.length}日（連続${dayStreak()}日）`,"記録をコピーしました");
+});
+$("resetBtn").addEventListener("click",()=>{
+  undoSnapshot=JSON.stringify(state);
+  state=sanitize(null);save();renderStats();renderTableMarks();
+  $("undoBtn").hidden=false;toast("記録を消しました。「ひとつ戻す」で戻せます");
+});
+$("undoBtn").addEventListener("click",()=>{
+  if(!undoSnapshot)return;
+  try{state=sanitize(JSON.parse(undoSnapshot));}catch(e){return;}
+  undoSnapshot=null;$("undoBtn").hidden=true;save();renderStats();renderTableMarks();toast("記録を戻しました");
+});
+document.addEventListener("keydown",e=>{
+  if(e.target.matches("textarea,input"))return;
+  if(answered){if(e.key==="Enter"&&document.activeElement!==$("nextBtn")){e.preventDefault();newQuestion();}return;}
+  if(mode==="write"){
+    const map={"1":1,"2":2,"3":3,"4":4,"5":5,"6":6,"f":1,"d":2,"s":3,"j":4,"k":5,"l":6};
+    const d=map[e.key.toLowerCase()];
+    if(d){const b=document.querySelector(`button.dot[data-dot="${d}"]`);if(b)b.click();}
+    else if(e.key==="Enter"){e.preventDefault();checkWrite();}
+  }else if(["1","2","3","4"].includes(e.key)){
+    const b=document.querySelectorAll(".choice")[Number(e.key)-1];
+    if(b)b.click();
+  }
+});
+renderTable();renderStats();renderConvert();newQuestion();
+</script>
+<script src="https://studysaltmuse.github.io/rating.js" defer></script>
+</body>
+</html>
