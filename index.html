@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#f4efe4">
 <meta name="color-scheme" content="light">
 <title>点字道場 — Tenji Dōjō</title>
-<meta name="description" content="6つの点の組み合わせでかなと数字（数符）を読む・打つ稽古と、ひらがなと数字を点字に変える変換帖。五十音表、覚えた印、位つき。">
+<meta name="description" content="6つの点の組み合わせでかなと数字（数符）を読む・打つ稽古と、ひらがなと数字を点字に変える変換帖。五十音表、覚えた印、位、今日の言葉つき。">
 <style>
 :root{
   --paper:#f4efe4; --surface:#fffdf7; --surface2:#ece3d0;
@@ -74,6 +74,18 @@ kbd{font-family:inherit;background:var(--surface2);border:1px solid var(--line2)
 .bar{height:12px;border-radius:999px;background:var(--surface2);overflow:hidden;border:1px solid var(--line)}
 .bar i{display:block;height:100%;background:var(--ai);transition:width .3s ease}
 .side p{color:var(--muted);font-size:14px}
+.daily{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.daily h3{font-family:var(--serif);font-size:17px;margin:0 0 4px}
+.daily .dmeta{font-size:13.5px;color:var(--muted);margin:0 0 10px}
+.daily .wordcells .cell{grid-template-columns:repeat(2,22px);grid-template-rows:repeat(3,22px);gap:4px;padding:9px 10px;border-radius:10px}
+.daily .wordcells .dot{width:22px;height:22px}
+.daily-choices{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.daily-choice{min-height:48px;font-size:18px;font-family:var(--serif);border-radius:var(--r-m);border:1px solid var(--line2);background:var(--surface);color:var(--ink)}
+.daily-choice:hover{border-color:var(--ai)}
+.daily-choice.right{background:#e6efdd;border-color:var(--moss);color:var(--moss);font-weight:700}
+.daily-choice.wrong{background:#f7e3df;border-color:var(--shu);color:var(--shu)}
+.daily-choice:disabled{cursor:default;opacity:.92}
+.daily-msg{font-size:14px;min-height:1.65em;margin:10px 0 0}
 section.block{margin-top:16px}
 textarea{width:100%;font:inherit;font-size:16px;padding:12px;border:1px solid var(--line2);border-radius:var(--r-m);background:var(--surface);color:var(--ink);resize:vertical}
 .conv-out{margin-top:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start}
@@ -86,7 +98,7 @@ textarea{width:100%;font:inherit;font-size:16px;padding:12px;border:1px solid va
 .warn{color:var(--shu);font-size:14px;min-height:1.4em}
 .table{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
 @media (max-width:560px){.table{grid-template-columns:repeat(3,1fr)}}
-.tcell{min-height:44px;border:1px solid var(--line);border-radius:var(--r-m);background:var(--surface);padding:8px 4px;text-align:center;color:var(--ink)}
+.tcell{min-height:48px;border:1px solid var(--line);border-radius:var(--r-m);background:var(--surface);padding:8px 4px;text-align:center;color:var(--ink)}
 .tcell .k{font-family:var(--serif);font-size:22px;display:block;line-height:1.25}
 .tcell .b{font-size:22px;letter-spacing:.06em;color:var(--ai);display:block;line-height:1.25}
 .tcell .d{font-size:11.5px;color:var(--muted);display:block;font-variant-numeric:tabular-nums}
@@ -153,6 +165,13 @@ footer{margin-top:28px;color:var(--muted);font-size:13.5px}
     <button class="btn sub" id="copyBtn">記録をコピー</button>
     <button class="btn sub" id="resetBtn">記録を消す</button>
     <button class="btn sub" id="undoBtn" hidden>ひとつ戻す</button>
+  </div>
+  <div class="daily" aria-labelledby="dailyH">
+    <h3 id="dailyH">今日の言葉</h3>
+    <p class="dmeta" id="dailyMeta"></p>
+    <div class="wordcells" id="dailyStage"></div>
+    <div class="daily-choices" id="dailyChoices"></div>
+    <p class="daily-msg" id="dailyMsg" aria-live="polite"></p>
   </div>
 </aside>
 </div>
@@ -278,7 +297,7 @@ function validDate(s){
   return dt.getFullYear()===y&&dt.getMonth()===m-1&&dt.getDate()===d&&s<=todayStr();
 }
 function sanitize(raw){
-  const st={per:{},correct:0,total:0,streak:0,bestStreak:0,wordCorrect:0,wordTotal:0,numCorrect:0,numTotal:0,days:[]};
+  const st={per:{},correct:0,total:0,streak:0,bestStreak:0,wordCorrect:0,wordTotal:0,numCorrect:0,numTotal:0,days:[],dailySolved:[],dailyAttempts:{}};
   if(!raw||typeof raw!=="object")return st;
   const num=(v,max)=>Number.isFinite(v)?Math.max(0,Math.min(max,Math.floor(v))):0;
   if(raw.per&&typeof raw.per==="object"){
@@ -292,6 +311,12 @@ function sanitize(raw){
   st.wordCorrect=num(raw.wordCorrect,999999);st.wordTotal=Math.max(st.wordCorrect,num(raw.wordTotal,999999));
   st.numCorrect=num(raw.numCorrect,999999);st.numTotal=Math.max(st.numCorrect,num(raw.numTotal,999999));
   if(Array.isArray(raw.days))st.days=[...new Set(raw.days.filter(validDate))].sort().slice(-400);
+  if(Array.isArray(raw.dailySolved))st.dailySolved=[...new Set(raw.dailySolved.filter(validDate))].sort().slice(-400);
+  if(raw.dailyAttempts&&typeof raw.dailyAttempts==="object"){
+    for(const[k,v]of Object.entries(raw.dailyAttempts)){
+      if(validDate(k))st.dailyAttempts[k]=num(v,99);
+    }
+  }
   return st;
 }
 let state=sanitize(null);
@@ -470,6 +495,64 @@ function checkWrite(){
     ?`<b>正解。「${current.kana}」</b> ${current.dots.join("・")}の点。${explain(current)}。`
     :`<b>「${current.kana}」は ${current.dots.join("・")}の点</b>（あなたは ${mine.length?mine.join("・"):"点なし"}）。${explain(current)}。`);
 }
+/* ---------- 今日の言葉: 日付シードで1日1語 ---------- */
+function hashStr(str){let h=2166136261;for(const ch of str){h^=ch.codePointAt(0);h=Math.imul(h,16777619);}return h>>>0;}
+function seededRand(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function dailyWord(dateStr){
+  let idx=hashStr("tenji-"+dateStr)%WORDS.length;
+  const prev=new Date(dateStr+"T00:00:00");prev.setDate(prev.getDate()-1);
+  const prevIdx=hashStr("tenji-"+todayStr(prev))%WORDS.length;
+  if(idx===prevIdx)idx=(idx+1)%WORDS.length;
+  return WORDS[idx];
+}
+function dailyChoicesFor(dateStr,word){
+  const rand=seededRand(hashStr("tenji-choice-"+dateStr));
+  const near=WORDS.filter(w=>w!==word&&Math.abs(w.length-word.length)<=1);
+  const pool=[...near];
+  for(let i=pool.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}
+  const opts=[word,...pool.slice(0,3)];
+  for(let i=opts.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[opts[i],opts[j]]=[opts[j],opts[i]];}
+  return opts;
+}
+function dailyStreak(){
+  const set=new Set(state.dailySolved);let d=new Date();let n=0;
+  if(!set.has(todayStr(d)))d.setDate(d.getDate()-1);
+  while(set.has(todayStr(d))){n++;d.setDate(d.getDate()-1);}
+  return n;
+}
+let dailyWrongToday=new Set();
+function renderDaily(){
+  const today=todayStr(),word=dailyWord(today);
+  const solved=state.dailySolved.includes(today);
+  const attempts=state.dailyAttempts[today]||0;
+  $("dailyMeta").textContent=`${today} の1語。連続 ${dailyStreak()}日・通算 ${state.dailySolved.length}日`+(solved?"・今日は読めました":"");
+  $("dailyStage").innerHTML=[...word].map(k=>cellHTML(byKana.get(k).dots)).join("");
+  const dots=[...word].map(k=>`${k}(${byKana.get(k).dots.join("・")})`).join(" ");
+  $("dailyChoices").innerHTML=dailyChoicesFor(today,word).map(o=>{
+    const cls=solved&&o===word?" right":dailyWrongToday.has(o)?" wrong":"";
+    const dis=solved||dailyWrongToday.has(o)?" disabled":"";
+    return `<button class="daily-choice${cls}" data-daily="${o}"${dis}>${o}</button>`;
+  }).join("");
+  $("dailyMsg").textContent=solved
+    ?`「${word}」 ${dots}${attempts>1?`（${attempts}回目で正解）`:"（1回で正解）"}。明日また新しい言葉が出ます。`
+    :(attempts?`まだ読めていません（${attempts}回挑戦）。点の番号を思い出して、もう一度どうぞ。`:"点字の並びを読んで、ことばを選んでください。");
+  document.querySelectorAll("[data-daily]").forEach(b=>b.addEventListener("click",()=>answerDaily(b.dataset.daily)));
+}
+function answerDaily(choice){
+  const today=todayStr(),word=dailyWord(today);
+  if(state.dailySolved.includes(today)||dailyWrongToday.has(choice))return;
+  const before=JSON.stringify(state);
+  state.dailyAttempts[today]=(state.dailyAttempts[today]||0)+1;
+  if(choice===word){
+    state.dailySolved.push(today);state.dailySolved.sort();
+    if(!state.days.includes(today))state.days.push(today);
+  }else{
+    dailyWrongToday.add(choice);
+  }
+  if(!save()){state=sanitize(JSON.parse(before));dailyWrongToday.delete(choice);renderDaily();return;}
+  renderDaily();renderStats();
+  if(choice===word)toast("今日の言葉を読めました");
+}
 function renderStats(){
   const m=masteredCount();
   const rank=[...RANKS].reverse().find(([n])=>m>=n);
@@ -548,17 +631,27 @@ $("copyDots").addEventListener("click",()=>{
 });
 $("copyBtn").addEventListener("click",()=>{
   const m=masteredCount();const rank=[...RANKS].reverse().find(([n])=>m>=n)[1];
-  copyText(`点字道場: 位「${rank}」、覚えた印 ${m}/${SIGNS.length}、正解 ${state.correct}/${state.total}、ことば ${state.wordCorrect}/${state.wordTotal}、すうじ ${state.numCorrect}/${state.numTotal}、稽古 ${state.days.length}日（連続${dayStreak()}日）`,"記録をコピーしました");
+  copyText(`点字道場: 位「${rank}」、覚えた印 ${m}/${SIGNS.length}、正解 ${state.correct}/${state.total}、ことば ${state.wordCorrect}/${state.wordTotal}、すうじ ${state.numCorrect}/${state.numTotal}、稽古 ${state.days.length}日（連続${dayStreak()}日）、今日の言葉 通算${state.dailySolved.length}日（連続${dailyStreak()}日）`,"記録をコピーしました");
 });
+let resetArmed=false,resetTimer=null;
 $("resetBtn").addEventListener("click",()=>{
-  undoSnapshot=JSON.stringify(state);
-  state=sanitize(null);save();renderStats();renderTableMarks();
+  if(!resetArmed){
+    resetArmed=true;$("resetBtn").textContent="本当に消す（もう一度押す）";
+    clearTimeout(resetTimer);resetTimer=setTimeout(()=>{resetArmed=false;$("resetBtn").textContent="記録を消す";},4000);
+    return;
+  }
+  resetArmed=false;clearTimeout(resetTimer);$("resetBtn").textContent="記録を消す";
+  const before=JSON.stringify(state);
+  undoSnapshot=before;
+  state=sanitize(null);dailyWrongToday=new Set();
+  if(!save()){state=sanitize(JSON.parse(before));undoSnapshot=null;renderStats();renderTableMarks();renderDaily();return;}
+  renderStats();renderTableMarks();renderDaily();
   $("undoBtn").hidden=false;toast("記録を消しました。「ひとつ戻す」で戻せます");
 });
 $("undoBtn").addEventListener("click",()=>{
   if(!undoSnapshot)return;
   try{state=sanitize(JSON.parse(undoSnapshot));}catch(e){return;}
-  undoSnapshot=null;$("undoBtn").hidden=true;save();renderStats();renderTableMarks();toast("記録を戻しました");
+  undoSnapshot=null;$("undoBtn").hidden=true;dailyWrongToday=new Set();save();renderStats();renderTableMarks();renderDaily();toast("記録を戻しました");
 });
 document.addEventListener("keydown",e=>{
   if(e.target.matches("textarea,input"))return;
@@ -573,7 +666,7 @@ document.addEventListener("keydown",e=>{
     if(b)b.click();
   }
 });
-renderTable();renderStats();renderConvert();newQuestion();
+renderTable();renderStats();renderConvert();renderDaily();newQuestion();
 </script>
 <script src="https://studysaltmuse.github.io/rating.js" defer></script>
 </body>
